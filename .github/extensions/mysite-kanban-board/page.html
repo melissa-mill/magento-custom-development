@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablero Kanban</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 15px/1.5 system-ui, sans-serif;
+      color: #20283b;
+      background: #f4f6fa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: 0 auto; padding: 30px 24px 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    h1 { margin: 0 0 4px; font-size: 1.8rem; letter-spacing: -.025em; }
+    .subtitle { margin: 0; color: #63708a; }
+    button, input, textarea { font: inherit; }
+    button { min-height: 40px; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 650; cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #8aa9ff; outline-offset: 2px; }
+    .primary { color: white; background: #315de8; box-shadow: 0 2px 5px #315de833; }
+    .secondary { color: #33415c; background: #e9edf5; }
+    .danger { color: #a23439; background: #fff0f0; }
+    #add-task { flex: 0 0 auto; }
+    #board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .column { min-height: 280px; padding: 14px; border-radius: 12px; background: #e9edf4; }
+    .column-header { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 0 2px; }
+    .column-header h2 { margin: 0; font-size: 1rem; }
+    .count { min-width: 25px; padding: 1px 8px; border-radius: 20px; color: #5d6980; background: #d9e0eb; text-align: center; font-size: .82rem; }
+    .cards { display: grid; gap: 10px; }
+    .task { padding: 13px; border: 1px solid #dce1e9; border-radius: 10px; background: white; box-shadow: 0 2px 5px #1d2c4610; }
+    .task h3 { margin: 0 0 6px; font-size: .96rem; overflow-wrap: anywhere; }
+    .task-description { margin: 0 0 12px; color: #63708a; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+    .task-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .task-controls select { min-height: 34px; flex: 1; min-width: 126px; padding: 5px 7px; border: 1px solid #cbd3e0; border-radius: 6px; background: white; color: #33415c; font: inherit; font-size: .83rem; }
+    .task-controls button { min-height: 34px; padding: 6px 9px; font-size: .82rem; }
+    .empty { padding: 18px 10px; border: 1px dashed #c1cad9; border-radius: 8px; color: #748099; text-align: center; font-size: .88rem; }
+    #status { min-height: 1.5em; margin: 16px 0 0; color: #31583c; }
+    #status.error { color: #a23439; }
+    dialog { width: min(440px, calc(100% - 28px)); padding: 22px; border: 1px solid #dce1e9; border-radius: 14px; box-shadow: 0 18px 60px #17203335; }
+    dialog::backdrop { background: #17203366; }
+    dialog h2 { margin: 0 0 16px; font-size: 1.2rem; }
+    form { display: grid; gap: 12px; }
+    .field { display: grid; gap: 5px; }
+    label { font-size: .9rem; font-weight: 650; }
+    input, textarea { width: 100%; padding: 9px 10px; border: 1px solid #bac4d3; border-radius: 7px; }
+    textarea { min-height: 100px; resize: vertical; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    @media (max-width: 820px) { #board { grid-template-columns: 1fr; } .column { min-height: 0; } }
+    @media (max-width: 500px) { main { padding: 22px 14px; } header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Tablero Kanban</h1>
+      <p class="subtitle">Organiza tu planificación, paso a paso.</p>
+    </div>
+    <button class="primary" id="add-task" type="button">+ Agregar tarea</button>
+  </header>
+  <section id="board" aria-label="Tablero de tareas">
+    <section class="column" aria-labelledby="backlog-title">
+      <div class="column-header"><h2 id="backlog-title">Backlog</h2><span class="count" id="backlog-count">0</span></div>
+      <div class="cards" id="backlog" aria-live="polite"></div>
+    </section>
+    <section class="column" aria-labelledby="progress-title">
+      <div class="column-header"><h2 id="progress-title">In progress</h2><span class="count" id="in-progress-count">0</span></div>
+      <div class="cards" id="in-progress" aria-live="polite"></div>
+    </section>
+    <section class="column" aria-labelledby="done-title">
+      <div class="column-header"><h2 id="done-title">Done</h2><span class="count" id="done-count">0</span></div>
+      <div class="cards" id="done" aria-live="polite"></div>
+    </section>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<dialog id="task-dialog" aria-labelledby="dialog-title">
+  <form id="task-form">
+    <h2 id="dialog-title">Agregar tarea</h2>
+    <input id="task-id" type="hidden">
+    <div class="field">
+      <label for="task-title">Título</label>
+      <input id="task-title" required maxlength="120" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="task-description">Descripción (opcional)</label>
+      <textarea id="task-description" maxlength="1000"></textarea>
+    </div>
+    <div class="dialog-actions">
+      <button class="secondary" id="cancel" type="button">Cancelar</button>
+      <button class="primary" type="submit">Guardar tarea</button>
+    </div>
+  </form>
+</dialog>
+<script type="module">
+  const dialog = document.querySelector("#task-dialog");
+  const form = document.querySelector("#task-form");
+  const status = document.querySelector("#status");
+  const columns = [
+    { id: "backlog", status: "backlog", empty: "No hay tareas en el backlog." },
+    { id: "in-progress", status: "in-progress", empty: "No hay tareas en progreso." },
+    { id: "done", status: "done", empty: "Todavía no hay tareas completadas." },
+  ];
+  const statusNames = { backlog: "Backlog", "in-progress": "In progress", done: "Done" };
+
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: { "content-type": "application/json", ...options.headers },
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "No se pudo completar la solicitud.");
+    return result;
+  }
+
+  function makeButton(text, className, callback) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = text;
+    button.addEventListener("click", callback);
+    return button;
+  }
+
+  function renderTask(task, target) {
+    const card = document.createElement("article");
+    card.className = "task";
+    const title = document.createElement("h3");
+    title.textContent = task.title;
+    card.append(title);
+    if (task.description) {
+      const description = document.createElement("p");
+      description.className = "task-description";
+      description.textContent = task.description;
+      card.append(description);
+    }
+
+    const controls = document.createElement("div");
+    controls.className = "task-controls";
+    const move = document.createElement("select");
+    move.setAttribute("aria-label", `Mover ${task.title} a otra columna`);
+    for (const column of columns) {
+      const option = document.createElement("option");
+      option.value = column.status;
+      option.textContent = statusNames[column.status];
+      option.selected = task.status === column.status;
+      move.append(option);
+    }
+    move.addEventListener("change", () => run(async () => {
+      await request(`/api/tasks/${encodeURIComponent(task.id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: move.value }),
+      });
+      await loadTasks();
+      showStatus("Tarea movida.");
+    }));
+    const edit = makeButton("Editar", "secondary", () => {
+      document.querySelector("#task-id").value = task.id;
+      document.querySelector("#task-title").value = task.title;
+      document.querySelector("#task-description").value = task.description;
+      document.querySelector("#dialog-title").textContent = "Editar tarea";
+      document.querySelector("#task-form button[type=submit]").textContent = "Guardar cambios";
+      dialog.showModal();
+      document.querySelector("#task-title").focus();
+    });
+    const remove = makeButton("Eliminar", "danger", () => run(async () => {
+      if (!window.confirm(`¿Eliminar la tarea "${task.title}"?`)) return;
+      await request(`/api/tasks/${encodeURIComponent(task.id)}`, { method: "DELETE" });
+      await loadTasks();
+      showStatus("Tarea eliminada.");
+    }));
+    controls.append(move, edit, remove);
+    card.append(controls);
+    target.append(card);
+  }
+
+  async function loadTasks() {
+    const tasks = await request("/api/tasks");
+    for (const column of columns) {
+      const target = document.querySelector(`#${column.id}`);
+      const items = tasks.filter((task) => task.status === column.status);
+      target.replaceChildren();
+      document.querySelector(`#${column.id}-count`).textContent = String(items.length);
+      if (items.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = column.empty;
+        target.append(empty);
+      } else {
+        for (const task of items) renderTask(task, target);
+      }
+    }
+  }
+
+  function resetForm() {
+    form.reset();
+    document.querySelector("#task-id").value = "";
+    document.querySelector("#dialog-title").textContent = "Agregar tarea";
+    document.querySelector("#task-form button[type=submit]").textContent = "Guardar tarea";
+  }
+
+  function showStatus(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("error", error);
+  }
+
+  async function run(callback) {
+    try {
+      await callback();
+    } catch (error) {
+      showStatus(error.message, true);
+    }
+  }
+
+  document.querySelector("#add-task").addEventListener("click", () => {
+    resetForm();
+    dialog.showModal();
+    document.querySelector("#task-title").focus();
+  });
+  document.querySelector("#cancel").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", resetForm);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void run(async () => {
+      const id = document.querySelector("#task-id").value;
+      const payload = {
+        title: document.querySelector("#task-title").value,
+        description: document.querySelector("#task-description").value,
+      };
+      await request(id ? `/api/tasks/${encodeURIComponent(id)}` : "/api/tasks", {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      dialog.close();
+      await loadTasks();
+      showStatus(id ? "Tarea actualizada." : "Tarea agregada al backlog.");
+    });
+  });
+  void run(loadTasks);
+</script>
+</body>
+</html>

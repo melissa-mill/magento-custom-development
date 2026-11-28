@@ -1,0 +1,53 @@
+
+# IDE and metadata
+/.buildpath
+/.cache
+/.metadata
+/.project
+/.settings
+/.vscode/
+/.idea/
+/nbproject/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Sensitive configuration
+/app/etc/env.php
+/auth.json
+
+# Magento files managed by Composer
+/bin/
+/dev/
+/lib/
+/pub/
+/setup/
+/vendor/
+
+# Magento generated files
+/generated/
+/var/
+/.grunt/
+/node_modules/
+
+# Magento configuration
+/app/.htaccess
+/app/bootstrap.php
+/app/autoload.php
+/app/functions.php
+/app/etc/di.xml
+/app/etc/vendor_path.php
+/app/etc/NonComposerComponentRegistration.php
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# PHPUnit
+/.phpunit.result.cache
+
+# Local media
+/pub/media/
