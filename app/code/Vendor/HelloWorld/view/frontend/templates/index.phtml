@@ -1,0 +1,9 @@
+<?php
+declare(strict_types=1);
+
+use \Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+
+<h1><?= $escaper->escapeHtml(__('Hola Mundo desde mi módulo')) ?></h1>
